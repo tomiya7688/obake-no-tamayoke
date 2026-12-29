@@ -1,0 +1,1 @@
+{"reviewer":"Luna","status":"returned","reason":"exit=0. Primary must inspect actual review text; login/help/error is not completion.","output":"E:\\projects\\obake-no-tamayoke\\docs\\reviews\\luna.json"}

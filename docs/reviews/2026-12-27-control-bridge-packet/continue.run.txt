@@ -1,0 +1,1 @@
+{"reviewer":"Continue","status":"skipped","reason":"CLI/provider error (exit=1); No final review text; HTTP 404; no retry","output":"E:\\projects\\obake-no-tamayoke\\docs\\reviews\\2026-12-27-control-bridge-packet\\continue.json"}

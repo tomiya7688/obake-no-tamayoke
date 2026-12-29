@@ -1,0 +1,86 @@
+Review read-only. Find gameplay regressions in adding Shift slow movement. Existing normal speed 280; directional input is normalized before speed is applied, collisions use player_movement. The key state is sampled once per update. No tools or edits.
+
+WIDTH, HEIGHT = 960, 640
+FPS = 60
+PLAYER_SPEED = 280.0
+FOCUS_SPEED_FACTOR = 0.5
+INITIAL_LIVES = 3
+MAX_LIVES = 6
+INVULNERABLE_SECONDS = 1.5
+CHARACTERS = ("まる", "かどか")
+DIFFICULTIES = ("easy", "normal", "hard", "lunatic")
+SAVE_PATH = Path.home() / ".obake-no-tamayoke" / "progress.json"
+
+        player_before = self.player.copy()
+        move = pygame.Vector2(
+            float(keys[pygame.K_RIGHT] or keys[pygame.K_d])
+            - float(keys[pygame.K_LEFT] or keys[pygame.K_a]),
+            float(keys[pygame.K_DOWN] or keys[pygame.K_s])
+            - float(keys[pygame.K_UP] or keys[pygame.K_w]),
+        )
+        if move.length_squared():
+            move = move.normalize()
+        speed = PLAYER_SPEED
+        if keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]:
+            speed *= FOCUS_SPEED_FACTOR
+        player_movement = move * speed * dt
+        self.player += player_movement
+        self.player.x = max(26, min(WIDTH - 26, self.player.x))
+        self.player.y = max(118, min(HEIGHT - 35, self.player.y))
+
+
+Tests:
+import os
+import unittest
+from collections import defaultdict
+from unittest.mock import patch
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+import main
+import pygame
+
+
+class GameControlTests(unittest.TestCase):
+    def setUp(self):
+        self.load = patch.object(main.Game, "load_progress", return_value=False)
+        self.load.start()
+        self.addCleanup(self.load.stop)
+        self.game = main.Game()
+        self.game.start()
+
+    def tearDown(self):
+        pygame.quit()
+
+    def test_shift_slows_movement_and_release_restores_speed(self):
+        for shift in (pygame.K_LSHIFT, pygame.K_RSHIFT):
+            with self.subTest(shift=shift):
+                self.game.start()
+                start = self.game.player.copy()
+                keys = defaultdict(bool, {pygame.K_RIGHT: True, shift: True})
+                with patch.object(pygame.key, "get_pressed", return_value=keys):
+                    self.game.update(0.05)
+                    self.assertAlmostEqual(
+                        self.game.player.x - start.x,
+                        main.PLAYER_SPEED * main.FOCUS_SPEED_FACTOR * 0.05,
+                    )
+                    keys[shift] = False
+                    self.game.update(0.05)
+                self.assertAlmostEqual(
+                    self.game.player.x - start.x,
+                    main.PLAYER_SPEED * (1 + main.FOCUS_SPEED_FACTOR) * 0.05,
+                )
+
+    def test_slow_diagonal_movement_has_same_speed(self):
+        start = self.game.player.copy()
+        keys = defaultdict(
+            bool, {pygame.K_RIGHT: True, pygame.K_UP: True, pygame.K_LSHIFT: True}
+        )
+        with patch.object(pygame.key, "get_pressed", return_value=keys):
+            self.game.update(0.05)
+        self.assertAlmostEqual(
+            self.game.player.distance_to(start),
+            main.PLAYER_SPEED * main.FOCUS_SPEED_FACTOR * 0.05,
+        )
+

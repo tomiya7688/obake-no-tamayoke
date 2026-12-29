@@ -1,0 +1,1 @@
+{"reviewer":"Ori","status":"returned","reason":"Native CLI review text received; primary must assess findings","output":"E:\\projects\\obake-no-tamayoke\\docs\\reviews\\2026-12-22-control-generation-packet\\ori.json"}

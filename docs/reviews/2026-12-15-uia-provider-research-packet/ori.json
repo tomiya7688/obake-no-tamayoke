@@ -1,0 +1,17 @@
+{
+  "reviewer": "Ori",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "client": "Ori OpenCode CLI",
+  "time": "2026-12-15T03:29:17.8530408+09:00",
+  "packet_sha256": "179CDA9C861A8D9C137BB9214B9EEB09D8C696468497AFBAED764A04B5ED69BE",
+  "status": "skipped",
+  "reason": "No response within timeout; no retry",
+  "review": "",
+  "max_output_tokens": 2048,
+  "timeout_sec": 180,
+  "config_version": "ori-cfg-v4",
+  "stage": "起動中",
+  "diagnostics": "",
+  "error_line": 147,
+  "elapsed_sec": 258.5
+}

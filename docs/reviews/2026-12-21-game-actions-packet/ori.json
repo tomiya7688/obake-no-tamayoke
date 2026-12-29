@@ -1,0 +1,15 @@
+{
+  "reviewer": "Ori",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "client": "Ori OpenCode CLI",
+  "time": "2026-12-21T14:12:41.3107662+09:00",
+  "packet_sha256": "F3CBA38ED8801B9C9A93C40B580FFD7C2809BB299B676AC7E721D4384E6E040B",
+  "status": "returned",
+  "reason": "Native CLI review text received; primary must assess findings",
+  "review": "# no confirmed bugs\n\nThe code changes review for `game_actions.py`, `tests/test_game_actions.py`, and `main.py` excerpt found no defects. All control functions (`controls_for`, `select_control`, `invoke_control`, `handle_event`) operate correctly according to their specifications, and the test cases pass as written.",
+  "max_output_tokens": 2048,
+  "timeout_sec": 180,
+  "config_version": "ori-cfg-v4",
+  "diagnostics": "",
+  "elapsed_sec": 18.1
+}

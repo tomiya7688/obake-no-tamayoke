@@ -1,0 +1,290 @@
+Review the following changes for correctness and regressions. Do not use tools, edit files or start reviewers. Report concrete findings with severity and location, or none.
+"""Descriptions of the game controls available on the current screen."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Control:
+    id: str
+    value: str
+    actionable: bool = True
+    selectable: bool = False
+
+
+@dataclass(frozen=True)
+class ControlRequest:
+    """An operation captured while a particular screen was active."""
+
+    generation: int
+    control_id: str
+    value: str | None = None
+
+
+def controls_for(
+    state: str, character: int, difficulty: str, focused: bool, unsaved: bool
+) -> tuple[Control, ...]:
+    """Return the controls available on this screen in display order."""
+    if state == "title":
+        controls = (
+            Control("title.character", str(character), selectable=True),
+            Control("title.stage", difficulty, selectable=True),
+            Control("title.start", ""),
+        )
+    elif state == "playing":
+        controls = (
+            Control("game.status", "", False),
+            Control("game.pause", "", focused),
+        )
+    elif state == "paused":
+        controls = (Control("pause.resume", "", focused), Control("pause.title", ""))
+    elif state == "gameover":
+        controls = (
+            Control("gameover.score", "", False),
+            Control("gameover.retry", ""),
+            Control("gameover.title", ""),
+        )
+    elif state == "clear":
+        controls = (Control("clear.score", "", False), Control("clear.title", ""))
+    else:
+        controls = ()
+    if state in ("title", "clear") and unsaved:
+        controls += (
+            Control("progress.warning", "", False),
+            Control("progress.retry", ""),
+        )
+    return controls
+
+import os
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+import main
+import pygame
+
+
+class GameActionsTests(unittest.TestCase):
+    def setUp(self):
+        with patch.object(main.Game, "load_progress", return_value=False):
+            self.game = main.Game()
+
+    def tearDown(self):
+        pygame.quit()
+
+    def test_selection_and_stale_actions(self):
+        self.assertFalse(self.game.select_control("title.stage", "extra"))
+        self.game.extra_unlocked = True
+        self.assertTrue(self.game.select_control("title.stage", "extra"))
+        self.assertTrue(self.game.select_control("title.character", "1"))
+        self.assertTrue(self.game.invoke_control("title.start"))
+        self.assertFalse(self.game.invoke_control("title.start"))
+        self.assertFalse(self.game.select_control("title.character", "0"))
+        self.assertTrue(self.game.encounter.extra)
+
+    def test_pause_requires_focus_and_resume_is_explicit(self):
+        self.game.invoke_control("title.start")
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+        self.assertFalse(self.game.invoke_control("pause.resume"))
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSGAINED))
+        self.assertEqual(self.game.state, "paused")
+        self.assertTrue(self.game.invoke_control("pause.resume"))
+        self.assertTrue(self.game.invoke_control("game.pause"))
+        self.assertTrue(self.game.invoke_control("pause.title"))
+
+    def test_readonly_status_and_save_retry(self):
+        self.game.progress_unsaved = True
+        self.assertIn(
+            "progress.warning", [c.id for c in self.game.available_controls()]
+        )
+        self.assertFalse(self.game.invoke_control("progress.warning"))
+        with patch.object(self.game, "save_progress", return_value=True):
+            self.assertTrue(self.game.invoke_control("progress.retry"))
+        self.assertFalse(self.game.progress_unsaved)
+        self.assertFalse(self.game.invoke_control("progress.retry"))
+
+    def test_requests_expire_when_screen_is_revisited(self):
+        start = self.game.control_request("title.start")
+        selection = self.game.control_request("title.character", "1")
+        self.assertIsNotNone(start)
+        self.assertIsNotNone(selection)
+        self.assertTrue(self.game.apply_control_request(start))
+        self.assertTrue(self.game.invoke_control("game.pause"))
+        self.assertTrue(self.game.invoke_control("pause.title"))
+        self.assertFalse(self.game.apply_control_request(start))
+        self.assertFalse(self.game.apply_control_request(selection))
+        self.assertTrue(
+            self.game.apply_control_request(self.game.control_request("title.start"))
+        )
+
+    def test_request_checks_current_conditions(self):
+        self.assertIsNone(self.game.control_request("title.character"))
+        self.assertTrue(self.game.invoke_control("title.start"))
+        pause = self.game.control_request("game.pause")
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+        resume = self.game.control_request("pause.resume")
+        self.assertFalse(self.game.apply_control_request(pause))
+        self.assertIsNone(resume)
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSGAINED))
+        resume = self.game.control_request("pause.resume")
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWMINIMIZED))
+        self.assertFalse(self.game.apply_control_request(resume))
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWRESTORED))
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSGAINED))
+        self.assertFalse(self.game.apply_control_request(resume))
+        self.assertTrue(
+            self.game.apply_control_request(self.game.control_request("pause.resume"))
+        )
+
+    def test_close_invalidates_requests(self):
+        request = self.game.control_request("title.start")
+        with self.assertRaises(SystemExit):
+            self.game.handle_event(pygame.event.Event(pygame.QUIT))
+        self.assertFalse(self.game.apply_control_request(request))
+        self.assertIsNone(self.game.control_request("title.start"))
+
+
+class Game:
+    @property
+    def state(self) -> str:
+        return self._state
+
+    @state.setter
+    def state(self, value: str) -> None:
+        if getattr(self, "_state", None) != value:
+            self._control_generation = getattr(self, "_control_generation", 0) + 1
+            self._state = value
+
+    def __init__(self) -> None:
+        pygame.init()
+        pygame.display.set_caption("おばけの弾除け")
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        self.character_sprites = CharacterSprites()
+            1.0 - self.encounter.entrance_fraction
+            if self.encounter.entering
+            else self.encounter.departure_fraction
+        )
+        return pygame.Vector2(
+            WIDTH / 2 + math.sin(self.elapsed * 0.65) * 260,
+            165 - 230 * travel,
+        )
+
+    def available_controls(self):
+        difficulty = "extra" if self.extra_selected else DIFFICULTIES[self.difficulty]
+        controls = controls_for(
+            self.state,
+            self.character,
+            difficulty,
+            self.window_focused and not self.window_minimized,
+            self.progress_unsaved,
+        )
+        values = {
+            "game.status": f"{CHARACTERS[self.character]} / 残機 {self.lives} / 得点 {self.score} / {self.encounter.label} / 無敵 {max(self.invulnerable, self.pass_seconds):.1f}秒",
+            "gameover.score": str(self.score),
+            "clear.score": str(self.score),
+            "progress.warning": "進行状況を保存できませんでした",
+        }
+        return tuple(
+            replace(control, value=values.get(control.id, control.value))
+            for control in controls
+        )
+
+    def invoke_control(self, control_id: str) -> bool:
+        """Apply a currently available action on the game loop thread."""
+        if not any(
+            control.id == control_id and control.actionable
+            for control in self.available_controls()
+        ):
+            return False
+        if control_id == "title.start" or control_id == "gameover.retry":
+            self.start()
+        elif control_id == "game.pause":
+            self.state = "paused"
+        elif control_id == "pause.resume":
+            self.state = "playing"
+        elif control_id in ("pause.title", "gameover.title", "clear.title"):
+            self.state = "title"
+        elif control_id == "progress.retry":
+            self.retry_progress_save()
+        else:
+            return False
+        return True
+
+    def control_request(
+        self, control_id: str, value: str | None = None
+    ) -> ControlRequest | None:
+        """Capture a request for the current screen on the game loop thread."""
+        if not any(
+            control.id == control_id
+            and (
+                control.selectable
+                if value is not None
+                else control.actionable and not control.selectable
+            )
+            for control in self.available_controls()
+        ):
+            return None
+        return ControlRequest(self._control_generation, control_id, value)
+
+    def apply_control_request(self, request: ControlRequest) -> bool:
+        """Reject requests captured before the most recent screen transition."""
+        if request.generation != self._control_generation:
+            return False
+        if request.value is None:
+            return self.invoke_control(request.control_id)
+        return self.select_control(request.control_id, request.value)
+
+    def select_control(self, control_id: str, value: str) -> bool:
+        """Select an available title option on the game loop thread."""
+        if self.state != "title":
+            return False
+        if control_id == "title.character" and value in ("0", "1"):
+            self.character = int(value)
+        elif control_id == "title.stage" and value in DIFFICULTIES:
+            self.difficulty = DIFFICULTIES.index(value)
+            self.extra_selected = False
+        elif control_id == "title.stage" and value == "extra" and self.extra_unlocked:
+            self.extra_selected = True
+        else:
+            return False
+        return True
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.QUIT or (
+            event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
+        ):
+            self.state = "closed"
+            pygame.quit()
+            raise SystemExit
+        if event.type == pygame.WINDOWFOCUSGAINED:
+            self.window_focused = True
+            return
+        if event.type == pygame.WINDOWRESTORED:
+            self.window_minimized = False
+            return
+        if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWMINIMIZED):
+            self._control_generation += 1
+            self.window_focused = False
+            if event.type == pygame.WINDOWMINIMIZED:
+                self.window_minimized = True
+            if self.state == "playing":
+                self.state = "paused"
+            return
+        if event.type != pygame.KEYDOWN:
+            return
+        if (
+            self.state in ("title", "clear")
+            and event.key == pygame.K_s
+            and self.progress_unsaved
+        ):
+            self.invoke_control("progress.retry")
+            return
+        if self.state in ("playing", "paused"):
+            if (
+                event.key == pygame.K_p
+                and not getattr(event, "repeat", False)
+                and self.window_focused
+                and not self.window_minimized
+            ):

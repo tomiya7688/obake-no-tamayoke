@@ -1,0 +1,69 @@
+Review this fix for stale requests after title selection changes. Read only this packet. No tools, edits or other reviewers. Report concrete bugs or none.
+        else:
+            return False
+        return True
+
+    def control_request(
+        self, control_id: str, value: str | None = None
+    ) -> ControlRequest | None:
+        """Capture a request for the current screen on the game loop thread."""
+        if not any(
+            control.id == control_id
+            and (
+                control.selectable
+                if value is not None
+                else control.actionable and not control.selectable
+            )
+            for control in self.available_controls()
+        ):
+            return None
+        return ControlRequest(self._control_generation, control_id, value)
+
+    def apply_control_request(self, request: ControlRequest) -> bool:
+        """Reject requests captured before the most recent screen transition."""
+        if request.generation != self._control_generation:
+            return False
+        if request.value is None:
+            return self.invoke_control(request.control_id)
+        return self.select_control(request.control_id, request.value)
+
+    def select_control(self, control_id: str, value: str) -> bool:
+        """Select an available title option on the game loop thread."""
+        if self.state != "title":
+            return False
+        previous = (self.character, self.difficulty, self.extra_selected)
+        if control_id == "title.character" and value in ("0", "1"):
+            self.character = int(value)
+        elif control_id == "title.stage" and value in DIFFICULTIES:
+            self.difficulty = DIFFICULTIES.index(value)
+            self.extra_selected = False
+        elif control_id == "title.stage" and value == "extra" and self.extra_unlocked:
+            self.extra_selected = True
+        else:
+            return False
+        if previous != (self.character, self.difficulty, self.extra_selected):
+            self._control_generation += 1
+        return True
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.QUIT or (
+            event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
+        ):
+            self.state = "closed"
+            pygame.quit()
+            raise SystemExit
+            self.game.handle_event(pygame.event.Event(pygame.QUIT))
+        self.assertFalse(self.game.apply_control_request(request))
+        self.assertIsNone(self.game.control_request("title.start"))
+
+    def test_selection_change_expires_pending_requests(self):
+        selection = self.game.control_request("title.character", "1")
+        start = self.game.control_request("title.start")
+        self.assertTrue(self.game.select_control("title.stage", "hard"))
+        self.assertFalse(self.game.apply_control_request(selection))
+        self.assertFalse(self.game.apply_control_request(start))
+        self.assertTrue(
+            self.game.apply_control_request(
+                self.game.control_request("title.character", "1")
+            )
+        )

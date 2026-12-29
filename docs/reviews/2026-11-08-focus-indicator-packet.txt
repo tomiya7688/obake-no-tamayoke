@@ -1,0 +1,78 @@
+Read-only review: check focus indicator radius and original collision behavior; no edits or tools. The player is drawn before this marker. Pause overlay is drawn later.
+WIDTH, HEIGHT = 960, 640
+FPS = 60
+PLAYER_SPEED = 280.0
+FOCUS_SPEED_FACTOR = 0.5
+PLAYER_BULLET_RADIUS = 16
+PLAYER_PICKUP_RADIUS = 19
+INITIAL_LIVES = 3
+MAX_LIVES = 6
+INVULNERABLE_SECONDS = 1.5
+CHARACTERS = ("まる", "かどか")
+DIFFICULTIES = ("easy", "normal", "hard", "lunatic")
+SAVE_PATH = Path.home() / ".obake-no-tamayoke" / "progress.json"
+
+        self.focus_mode = bool(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT])
+        speed = PLAYER_SPEED
+        if self.focus_mode:
+            speed *= FOCUS_SPEED_FACTOR
+        player_movement = move * speed * dt
+        self.player += player_movement
+        self.player.x = max(26, min(WIDTH - 26, self.player.x))
+        self.player.y = max(118, min(HEIGHT - 35, self.player.y))
+
+        self.spawn_clock -= dt
+        bullet_starts = [
+            (bullet, pygame.Vector2(bullet.x, bullet.y)) for bullet in self.bullets
+        ]
+        for bullet in self.bullets:
+            bullet.update(dt)
+
+        self.pickup_clock -= dt
+        pickup_starts = [
+            (item, pygame.Vector2(item.x, item.y)) for item in self.pickups
+        ]
+        for item in self.pickups:
+            item.y += 105 * dt
+
+        player_path = player_motion_path(player_before, player_movement, 0.0)
+        bullet_intervals = [
+            path_contact_intervals(
+                before,
+                pygame.Vector2(bullet.x, bullet.y),
+                player_path,
+                bullet.radius + PLAYER_BULLET_RADIUS,
+            )
+            for bullet, before in bullet_starts
+        ]
+            protected = self.invulnerable > 0 or self.pass_seconds > 0
+            if not protected or int(self.elapsed * 12) % 2 == 0:
+                self.draw_ghost(
+                    round(self.player.x),
+                    round(self.player.y),
+                    dim=protected,
+                )
+            if self.state == "playing" and self.focus_mode:
+                pygame.draw.circle(
+                    self.screen,
+                    (255, 84, 106),
+                    (round(self.player.x), round(self.player.y)),
+                    PLAYER_BULLET_RADIUS,
+                    width=2,
+                )
+    def test_focus_indicator_matches_bullet_radius_and_disappears_on_release(self):
+        keys = defaultdict(bool, {pygame.K_LSHIFT: True})
+        marker = (self.game.screen, (255, 84, 106), tuple(self.game.player), 16)
+        with patch.object(pygame.key, "get_pressed", return_value=keys):
+            self.game.update(0.05)
+            with patch.object(pygame.draw, "circle", wraps=pygame.draw.circle) as draw:
+                self.game.draw()
+                draw.assert_any_call(*marker, width=2)
+            keys[pygame.K_LSHIFT] = False
+            self.game.update(0.05)
+            with patch.object(pygame.draw, "circle", wraps=pygame.draw.circle) as draw:
+                self.game.draw()
+                self.assertNotIn(
+                    unittest.mock.call(*marker, width=2), draw.call_args_list
+                )
+

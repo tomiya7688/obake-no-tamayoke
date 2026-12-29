@@ -1,0 +1,13 @@
+{
+  "reviewer": "Continue",
+  "model": "poolside/laguna-s-2.1:free",
+  "client": "E:\\program_files\\soft\\IDE\\compiler\\nodejs\\node.exe",
+  "entry": "E:\\program_files\\soft\\IDE\\compiler\\nodejs\\node_modules\\@continuedev\\cli\\dist\\cn.js",
+  "free_policy": "Pinned OpenRouter Laguna :free model; no model fallback",
+  "status": "skipped",
+  "reason": "CLI/provider error (exit=1); No final review text; HTTP 404; no retry",
+  "packet_sha256": "F3CBA38ED8801B9C9A93C40B580FFD7C2809BB299B676AC7E721D4384E6E040B",
+  "review": "",
+  "time": "2026-12-21T14:11:57.2950772+09:00",
+  "diagnostics": "HTTP 404"
+}

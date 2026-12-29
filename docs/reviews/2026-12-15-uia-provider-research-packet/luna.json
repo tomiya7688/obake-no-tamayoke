@@ -1,0 +1,9 @@
+{
+  "reviewer": "Luna",
+  "model": "gpt-6-luna",
+  "status": "skipped",
+  "reason": "No response before bounded timeout; no retry or model fallback.",
+  "packet_sha256": "179CDA9C861A8D9C137BB9214B9EEB09D8C696468497AFBAED764A04B5ED69BE",
+  "review": "",
+  "time": "2026-12-15T03:30:34.0113952+09:00"
+}

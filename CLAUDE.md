@@ -19,7 +19,7 @@
 - **学習・重い推論**: GPUを最大限使う。メモリ不足はまずオフロード（fp16/bf16・勾配累積・勾配チェックポイント・CPU/NVMeオフロード）で解決し、CPU実行はGPUが使えない時のフォールバックに限る。
 - **共有キュー**: クラウドに共有キューは無い。同時に複数の重い学習・推論を起動せず、1件ずつ順に実行する。
 - **作業開始・完了**: skill `start-finish-checklist`（設計書・リンク・整形・テスト・worktree・個人情報の確認）を使う。整形は `.claude/cloud-rules/FORMAT_RULES.md`、検査は `python3 tools/check_docs.py` と `python3 tools/check_links.py`、文脈が約150kを超えたら `.claude/cloud-rules/HANDOFF.md`。
-- **除外（クラウドでは適用しない）**: Eドライブのworktree規則、共通キュー、学習キュー、Codex経由のWeb調査、複数AIレビューの起動手順（これらはローカル環境の仕組み）。
+- **除外（クラウドでは適用しない）**: Eドライブのworktree規則、共通キュー、学習キュー、Codex経由のWeb調査、複数AIレビューの起動手順（これらはローカル環境の仕組み）。ローカル環境で主担当をする場合は `.claude/local-rules.md` を参照。
 <!-- /tomiya-common-rules -->
 
 ## サブエージェントの使い方

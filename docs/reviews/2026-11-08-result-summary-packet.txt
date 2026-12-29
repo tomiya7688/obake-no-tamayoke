@@ -1,0 +1,114 @@
+Review only; no editing, tools, or additional agents. BASE/HEAD 4bfd675, dirty untracked files; fetch denied. Change: count actual hits and collected score/pass/fruit, display on gameover and clear, reset on retry; gameplay values unchanged. Review event ordering, last life and result rendering. Validation: Ruff format/check and check passed; 11 pickup tests and 15 stage tests passed; GUI unverified.
+--- reset ---
+    def reset_run(self) -> None:
+        self.player = pygame.Vector2(WIDTH / 2, HEIGHT - 95)
+        self.lives = INITIAL_LIVES
+        self.score = 0
+        self.hits = 0
+        self.collected = {"score": 0, "pass": 0, "fruit": 0}
+        self.bullets: list[Bullet] = []
+        self.pickups: list[Pickup] = []
+        self.elapsed = 0.0
+        self.spawn_clock = 0.0
+        self.pickup_clock = 7.0
+        self.invulnerable = 0.0
+        self.pass_seconds = 0.0
+        self.hit_flash = 0.0
+        self.focus_mode = False
+        self.encounter = StageProgress(extra=self.extra_selected)
+
+
+--- events ---
+        invulnerable_until = invulnerable_before
+        pass_until = pass_before
+        cursor = 0.0
+        while bullet_intervals or pickup_events:
+            protected_until = max(invulnerable_until, pass_until)
+            earliest = (
+                max(cursor, protected_until / dt)
+                if dt
+                else (math.inf if protected_until > 0 else cursor)
+            )
+            hit_times = [
+                when
+                for intervals in bullet_intervals
+                if (when := first_contact_at_or_after(intervals, earliest)) is not None
+            ]
+            hit_event = min(hit_times, default=(math.inf, 0))
+            pickup_event = pickup_events[0][0] if pickup_events else (math.inf, 0)
+            if hit_event[0] == math.inf and pickup_event[0] == math.inf:
+                break
+            if hit_event <= pickup_event:
+                cursor = hit_event[0]
+                self.lives -= 1
+                self.hits += 1
+                invulnerable_until = cursor * dt + INVULNERABLE_SECONDS
+                self.hit_flash = max(0.0, 0.35 - (1.0 - cursor) * dt)
+                self.bullets.clear()
+                bullet_intervals.clear()
+                if self.lives <= 0:
+                    self.state = "gameover"
+                    break
+            else:
+                (cursor, _), _, item = pickup_events.pop(0)
+                if item.kind == "score":
+                    self.score += 100
+                    self.collected["score"] += 1
+                elif item.kind == "pass":
+                    pass_until = max(pass_until, cursor * dt + 3.0)
+                    self.collected["pass"] += 1
+                elif item.kind in ("orange", "apple"):
+                    self.lives = min(MAX_LIVES, self.lives + 1)
+                    self.collected["fruit"] += 1
+                self.pickups.remove(item)
+
+--- result ---
+        if self.state in ("gameover", "clear"):
+            self.text(
+                f"被弾 {self.hits}  果物 {self.collected['fruit']}  "
+                f"得点カード {self.collected['score']}  "
+                f"すり抜けカード {self.collected['pass']}",
+                WIDTH // 2,
+                574,
+                font=self.small_font,
+                center=True,
+            )
+
+--- tests ---
+    def test_fatal_hit_prevents_collecting_a_simultaneous_fruit(self):
+        player = self.game.player
+        self.game.lives = 1
+        self.game.bullets = [main.Bullet(player.x, player.y, 0, 0)]
+        self.game.pickups = [main.Pickup(player.x, player.y, "apple")]
+        self.game.update(0.01)
+        self.assertEqual(self.game.state, "gameover")
+        self.assertEqual(self.game.lives, 0)
+        self.assertEqual(self.game.hits, 1)
+        self.assertEqual(self.game.collected["fruit"], 0)
+
+    def test_result_counts_collects_each_kind_and_resets_for_new_run(self):
+        self.game.lives = main.MAX_LIVES
+        for kind in ("score", "pass", "apple"):
+            self.game.pickups = [
+                main.Pickup(self.game.player.x, self.game.player.y, kind)
+            ]
+            self.game.update(0.01)
+        self.assertEqual(self.game.collected, {"score": 1, "pass": 1, "fruit": 1})
+        self.assertEqual(self.game.lives, main.MAX_LIVES)
+        self.assertEqual(self.game.score, 100)
+        self.game.hits = 2
+        self.game.start()
+        self.assertEqual(self.game.hits, 0)
+        self.assertEqual(self.game.collected, {"score": 0, "pass": 0, "fruit": 0})
+
+    def test_results_show_counts_only_on_result_screens(self):
+        self.game.hits = 2
+        self.game.collected = {"score": 3, "pass": 4, "fruit": 5}
+        expected = "被弾 2  果物 5  得点カード 3  すり抜けカード 4"
+        for state in ("playing", "paused", "gameover", "clear"):
+            self.game.state = state
+            with self.subTest(state=state), patch.object(self.game, "text") as text:
+                self.game.draw()
+                rendered = [call.args[0] for call in text.call_args_list]
+                self.assertEqual(expected in rendered, state in ("gameover", "clear"))
+

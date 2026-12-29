@@ -1,0 +1,29 @@
+Task: Reject invalid elapsed-time values consistently in the encounter model.
+Project: E:/projects/obake-no-tamayoke
+Base/HEAD: 4bfd67579d5c3f3a3dae180704ad7268585135ca (worktree source is currently untracked; no fetch freshness claim)
+Working tree: broad pre-existing untracked project files; this task only edits stage_progress.py, tests/test_stage_progress.py, and docs/ENGINEERING.md. Do not infer a baseline diff from Git.
+
+Finding: Game.update already rejects non-finite or negative dt before mutation. StageProgress.advance rejected only negative values, so NaN silently returned False without advancing, and positive infinity was accepted. That left the model API inconsistent and allowed invalid time to look like an ordinary no-op.
+
+Implementation:
+```diff
+-from dataclasses import dataclass, field
++from dataclasses import dataclass, field
++import math
+@@
+-        if dt < 0:
+-            raise ValueError("Elapsed time must not be negative")
++        if not math.isfinite(dt) or dt < 0:
++            raise ValueError("Elapsed time must be finite and nonnegative")
+```
+
+Test change: replace the negative-only test with cases for -1, +inf, -inf, and NaN; for each, assert ValueError and unchanged phase, elapsed, departure_remaining, and complete fields.
+Design record: docs/ENGINEERING.md documents the shared finite/nonnegative invariant and pre-mutation rejection.
+
+Validation:
+- `.venv\Scripts\python.exe -m ruff format stage_progress.py tests/test_stage_progress.py` (Ruff 0.14.0): unchanged.
+- `.venv\Scripts\python.exe -m ruff check stage_progress.py tests/test_stage_progress.py`: passed.
+- `.venv\Scripts\python.exe -m unittest discover -s tests -p test_stage_progress.py -q`: 15 tests passed.
+- Full suite sandbox attempt: 96 tests, 37 errors from denied access to test-created temporary directories and one failure in existing progress-saving retry test. A normal-permission rerun is pending.
+
+Review request: inspect only this bounded input-validation change. Report confirmed bugs with file/line, trigger, evidence, and a fix; otherwise say no confirmed defects and state remaining uncertainty. Do not edit files, use tools, or launch other reviewers. Japanese response preferred.

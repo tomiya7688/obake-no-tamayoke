@@ -1,0 +1,12 @@
+{
+  "reviewer": "Qwen",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "client": "C:\\Users\\tomiy\\AppData\\Local\\qwen-code\\qwen-code\\node\\node.exe",
+  "entry": "C:\\Users\\tomiy\\AppData\\Local\\qwen-code\\qwen-code\\lib\\cli-entry.js",
+  "free_policy": "Old OpenRouter route disabled; non-OpenRouter free replacement not configured",
+  "status": "skipped",
+  "reason": "Direct OpenRouter route disabled by user; replacement native free route not verified",
+  "packet_sha256": "F3CBA38ED8801B9C9A93C40B580FFD7C2809BB299B676AC7E721D4384E6E040B",
+  "review": "",
+  "time": "2026-12-21T14:12:06.8424625+09:00"
+}

@@ -1,0 +1,22 @@
+{
+  "reviewer": "Grok",
+  "model": "grok-4.7",
+  "client": "C:\\Users\\tomiy\\.grok\\bin\\grok.exe",
+  "entry": null,
+  "free_policy": "User-authorized existing account quota; no API key or paid fallback",
+  "status": "skipped",
+  "reason": "Stream ended with state policy_violation; no retry",
+  "packet_sha256": "F3CBA38ED8801B9C9A93C40B580FFD7C2809BB299B676AC7E721D4384E6E040B",
+  "review": "",
+  "time": "2026-12-21T14:12:34.4502607+09:00",
+  "progress": {
+    "advertised_tool_count": 0,
+    "state": "policy_violation",
+    "last_response_seconds": null,
+    "reviewer": "Grok",
+    "elapsed_seconds": 1.1,
+    "event_count": 1,
+    "response_started": false
+  },
+  "diagnostics": ""
+}

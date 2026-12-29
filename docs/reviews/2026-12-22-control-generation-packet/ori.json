@@ -1,0 +1,15 @@
+{
+  "reviewer": "Ori",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "client": "Ori OpenCode CLI",
+  "time": "2026-12-22T17:02:01.5469534+09:00",
+  "packet_sha256": "BFB70FA10C976FDC3B3890CA60C407D29E0ADC067E5DB9C3E6D22FE5940D27A0",
+  "status": "returned",
+  "reason": "Native CLI review text received; primary must assess findings",
+  "review": "# 指定テキストのレビュー結果\n\n**確認したバグ:** なし\n\n**評価:** 提供されたテキストにはバグの証拠が確認されていません。以下の点で問題がないことを確認しています。\n\n1. **Control dataclass** - frozen=True で不変性が保証されており、正しく実装されています\n2. **controls_for関数** - すべての状態 (\"title\", \"playing\", \"paused\", \"gameover\", \"clear\") において適切なコントロールを返し、unsavedフラグ時の追加コントロールも正しく追加されています\n3. **Gameクラスのメソッド** - `select_control`, `invoke_control`, `control_request`, `apply_control_request` が論理的に正しく動作し、状態遷移や世代管理が適切に行われています\n4. **test_request_checks_current_conditions** - WINDOWMINIMIZED イベント時の `apply_control_request` が `False` を返し、その後の WINDOWRESTORED + WINDOWFOCUSGAINED で再有効化されるという、focus/lifecycle の処理が正しく実装されています\n5. **test_close_invalidates_requests** - QUIT イベント後の request 無効化が正しく動作しています\n\n**懸念点:** 提供されたテキストはファイル全体ではなく個々のメソッド定義とテストコードの断片であるため、クラス定義の完全性やインポート関係の完全性については完全には評価できていませんが、提示されたコードセグメント自体に論理的バグは見当たりません。\n\n**深刻度:** なし (no bugs confirmed)\n\n**所在:** 提供されたテキスト全体を通じて\n\n**根拠:** それぞれのテストケースと実装メソッドは一貫した状態管理と制御フローを示しており、レビューされたコードパターンに従って動作するように設計されています。",
+  "max_output_tokens": 2048,
+  "timeout_sec": 180,
+  "config_version": "ori-cfg-v4",
+  "diagnostics": "",
+  "elapsed_sec": 20.5
+}

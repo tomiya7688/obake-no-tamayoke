@@ -1,0 +1,1 @@
+{"reviewer":"Qwen","status":"skipped","reason":"Direct OpenRouter route disabled by user; replacement native free route not verified","output":"E:\\projects\\obake-no-tamayoke\\docs\\reviews\\2026-12-27-control-bridge-packet\\qwen.json"}

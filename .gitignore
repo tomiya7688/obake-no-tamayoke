@@ -1,0 +1,36 @@
+# Python bytecode and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local build artifacts
+build/
+dist/
+*.spec
+.ruff_cache/
+
+# Local test temp directories and codegraph index
+tests/tmp*/
+.test-temp/
+.codegraph/
+
+# Editors and operating systems
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Local review credentials: never commit
+.review-private/
+provider-keys.clixml
+provider-keys.clixml.tmp
+
+# Review v2 private artifacts
+.review-private/
+.review-work/
+provider-keys.clixml
+provider-keys.clixml.tmp
+
+# Legacy root local override (moved to .claude/local-rules.md)
+/CLAUDE.local*.md

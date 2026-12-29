@@ -1,0 +1,16 @@
+{
+  "reviewer": "Continue",
+  "model": "poolside/laguna-s-2.1:free",
+  "client": "E:\\program_files\\soft\\IDE\\compiler\\nodejs\\node.exe",
+  "entry": "E:\\program_files\\soft\\IDE\\compiler\\nodejs\\node_modules\\@continuedev\\cli\\dist\\cn.js",
+  "free_policy": "Pinned OpenRouter Laguna :free model; no model fallback",
+  "status": "skipped",
+  "reason": "No response within bounded timeout; skipped without retry",
+  "packet_sha256": "179CDA9C861A8D9C137BB9214B9EEB09D8C696468497AFBAED764A04B5ED69BE",
+  "review": "",
+  "time": "2026-12-15T03:30:26.7621763+09:00",
+  "diagnostics": "",
+  "partial_stdout_characters": 0,
+  "partial_diagnostics": "",
+  "partial_review": ""
+}

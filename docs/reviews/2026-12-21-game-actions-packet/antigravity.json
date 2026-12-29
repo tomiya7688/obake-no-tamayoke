@@ -1,0 +1,22 @@
+{
+  "reviewer": "Antigravity",
+  "model": "gemini-3.8-flash-low",
+  "client": "E:\\program_files\\soft\\antigravity-cli\\bin\\agy.exe",
+  "entry": null,
+  "free_policy": "User-authorized existing account quota; no API key or paid fallback",
+  "status": "skipped",
+  "reason": "Stream ended with state failed; no retry",
+  "packet_sha256": "F3CBA38ED8801B9C9A93C40B580FFD7C2809BB299B676AC7E721D4384E6E040B",
+  "review": "",
+  "time": "2026-12-21T14:12:10.2932617+09:00",
+  "progress": {
+    "elapsed_seconds": 20.4,
+    "advertised_tool_count": null,
+    "event_count": 1,
+    "state": "failed",
+    "last_response_seconds": null,
+    "response_started": false,
+    "reviewer": "Antigravity"
+  },
+  "diagnostics": ""
+}

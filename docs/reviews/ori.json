@@ -1,0 +1,12 @@
+{
+  "reviewer": "Ori",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "client": "Ori OpenCode CLI",
+  "time": "2026-12-10T02:57:16.0345906+09:00",
+  "packet_sha256": "CDB1D13F0C362BF6232C14BCCAEC2D433B0F900891AC60A9025B80CAF0625AE4",
+  "status": "returned",
+  "reason": "Native CLI review text received; primary must assess findings",
+  "review": "確認されたバグ:\n\n- **ファイル**: `stage_progress.py`（diff箇所より）\n- **トリガー**: `StageProgress.advance()` に NaN または正の無限大を渡した場合\n- **証拠**: 負の値しか検証されていなかったため、NaN時は `False` を静かに返して進まない、正の無限大は受け入れられてモデルAPIが不整合となった。無効な時間が単なる no-op と見なされていた。\n- **修正**: `if not math.isfinite(dt) or dt < 0:` への変更（`math` インポート追加含む）。テストも `-1, +inf, -inf, NaN` の各ケースで `ValueError` およびフィールド不変性をAssertするよう拡張。\n\n remaining uncertainty: 正確なファイルパスと行番号はテキストから完全には特定できないが、変更内容は提示されたdiffより確認できる。 other no-defect state is not applicable since bug is confirmed in supplied text.",
+  "max_output_tokens": 2048,
+  "diagnostics": ""
+}

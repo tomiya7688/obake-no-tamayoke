@@ -1,0 +1,34 @@
+Task: Record an evidence-based implementation boundary for Windows UI Automation in this Pygame game.
+Project: E:/projects/obake-no-tamayoke
+Base/HEAD: 4bfd67579d5c3f3a3dae180704ad7268585135ca. Existing project source files are broadly untracked; do not infer a Git baseline diff. Current origin freshness could not be checked because `git fetch --no-tags origin` returned `.git/FETCH_HEAD: Permission denied`.
+Changed file: docs/accessibility-design.md only. Existing project guide links this as the accessibility design source.
+
+Proposed decision text:
+```md
+## UIA実装方式の調査（2026-12-15）
+
+### 確認できた境界
+- Pygame's `display` manages a single display Surface. `get_wm_info()` returns window-system information and on most platforms the current display's system window identifier. It does not provide a UIA tree, provider, or control patterns.
+- Windows server-side UIA providers must respond to `WM_GETOBJECT`; a basic element needs `IRawElementProviderSimple`. Composite controls need fragment navigation, properties, and patterns.
+- Whether SDL's Pygame-owned window can safely host that provider, without conflicts with its window procedure, frame loop, shutdown, or packaged executable, remains unverified.
+
+### 現時点の設計判断
+First prove the provider connection on Windows in a minimal prototype. Do not replace the Pygame window procedure or claim UIA support before that proof. If it fails, compare integrating a separate HWND into a UIA fragment against an explicitly non-UIA local test adapter.
+All game state changes remain serialized on the existing game loop. UIA callers or helper processes must not manipulate Game, Surface, or event queue directly. Existing Extra unlock, save retry, and explicit resume rules continue to apply.
+
+### プロトタイプの完了条件
+1. UIA client finds game root and title character/stage/start elements.
+2. Name, ControlType, AutomationId and Selection/Invoke patterns can be read and actions verified from resulting game state.
+3. State changes disable stale title controls and expose result actions matching clear/gameover state.
+4. Game loop remains responsive; close/shutdown calls are safe; packaged dependencies and teardown are checked.
+5. Confirm on Windows UIA tree and with keyboard interaction. Headless tests or an HWND alone are insufficient.
+
+This memo is research/design only. UIA, Windows screen-reader behavior, and real-window operation were not tested.
+```
+
+Sources consulted:
+- pygame-ce display reference, `pygame.display.get_wm_info`: https://pyga.me/docs/ref/display.html
+- Microsoft server-side UIA provider: https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-serversideprovider
+- Microsoft provider exposure / WM_GETOBJECT: https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-howto-expose-serverside-uiautomation-provider
+
+Review request: Check whether the technical summary and proposed decision follow from the sources, whether any implementation or test claim is overstated, and whether the prototype exit conditions omit a critical UIA or lifecycle requirement. Report only confirmed issues with evidence and suggested correction. Read only this packet; do not edit, use tools, or launch reviewers. Reply in Japanese.

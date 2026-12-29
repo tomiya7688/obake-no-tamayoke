@@ -1,0 +1,1 @@
+{"reviewer":"Antigravity","status":"skipped","reason":"Stream ended with state timeout_without_response; no retry","output":"E:\\projects\\obake-no-tamayoke\\docs\\reviews\\2026-12-15-uia-provider-research-packet\\antigravity.json"}

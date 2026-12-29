@@ -1,0 +1,149 @@
+Review only. No tools or edits. BASE and HEAD 4bfd675; main.py, tests/test_game_controls.py, README.md are preexisting untracked files. Change: initialize window_focused=True and window_minimized=False, record FOCUSGAINED/RESTORED, set focus false on loss/minimize, set minimized true on minimize, pause if playing, and require both focused and not minimized for non-repeat P. README says restore and refocus before P. Related controls: 11 tests pass, real Windows events unverified. Check focus and minimize event ordering, behavior, state transitions and tests.
+--- handle_event ---
+    def handle_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.QUIT or (
+            event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
+        ):
+            pygame.quit()
+            raise SystemExit
+        if event.type == pygame.WINDOWFOCUSGAINED:
+            self.window_focused = True
+            return
+        if event.type == pygame.WINDOWRESTORED:
+            self.window_minimized = False
+            return
+        if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWMINIMIZED):
+            self.window_focused = False
+            if event.type == pygame.WINDOWMINIMIZED:
+                self.window_minimized = True
+            if self.state == "playing":
+                self.state = "paused"
+            return
+        if event.type != pygame.KEYDOWN:
+            return
+        if (
+            self.state in ("title", "clear")
+            and event.key == pygame.K_s
+            and self.progress_unsaved
+        ):
+            self.retry_progress_save()
+            return
+        if self.state in ("playing", "paused"):
+            if (
+                event.key == pygame.K_p
+                and not getattr(event, "repeat", False)
+                and self.window_focused
+                and not self.window_minimized
+            ):
+                self.state = "paused" if self.state == "playing" else "playing"
+            elif self.state == "paused" and event.key == pygame.K_t:
+                self.state = "title"
+            return
+        if self.state == "title":
+            if event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                self.character = 1 - self.character
+            elif event.key in (pygame.K_UP, pygame.K_DOWN):
+                if self.extra_unlocked:
+                    choices = len(DIFFICULTIES) + 1
+                    selected = (
+                        len(DIFFICULTIES) if self.extra_selected else self.difficulty
+                    )
+                    selected = (
+                        selected + (1 if event.key == pygame.K_DOWN else -1)
+                    ) % choices
+                    if selected == len(DIFFICULTIES):
+                        self.extra_selected = True
+                    else:
+                        self.extra_selected = False
+                        self.difficulty = selected
+                else:
+                    delta = 1 if event.key == pygame.K_DOWN else -1
+                    self.difficulty = max(
+                        0, min(len(DIFFICULTIES) - 1, self.difficulty + delta)
+                    )
+            elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                self.start()
+        elif self.state == "gameover" and event.key == pygame.K_r:
+            self.start()
+        elif self.state in ("gameover", "clear"):
+            if event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                self.state = "title"
+
+
+--- relevant tests ---
+    def test_focus_loss_and_minimize_freeze_until_explicit_resume(self):
+        for event_type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWMINIMIZED):
+            with self.subTest(event=event_type):
+                self.game.start()
+                self.game.bullets = [main.Bullet(80, 240, 10, 20)]
+                self.game.invulnerable = 3
+                self.game.handle_event(pygame.event.Event(event_type))
+                self.game.update(5)
+                self.assertEqual(self.game.state, "paused")
+                self.assertEqual(self.game.elapsed, 0)
+                self.assertEqual(self.game.encounter.elapsed, 0)
+                self.assertEqual(
+                    (self.game.bullets[0].x, self.game.bullets[0].y), (80, 240)
+                )
+                self.assertEqual(self.game.invulnerable, 3)
+                self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSGAINED))
+                self.assertEqual(self.game.state, "paused")
+                self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+                self.game.handle_event(pygame.event.Event(pygame.WINDOWMINIMIZED))
+                self.assertEqual(self.game.state, "paused")
+                self.game.handle_event(
+                    pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p)
+                )
+                self.game.update(0.1)
+                self.assertEqual(self.game.state, "paused")
+                self.assertEqual(self.game.elapsed, 0)
+                self.game.handle_event(pygame.event.Event(pygame.WINDOWRESTORED))
+                self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSGAINED))
+                self.game.handle_event(
+                    pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p)
+                )
+                self.game.update(0.1)
+                self.assertEqual(self.game.state, "playing")
+                self.assertGreater(self.game.elapsed, 0)
+
+        for state in ("title", "gameover", "clear", "paused"):
+            for event_type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWMINIMIZED):
+                with self.subTest(inactive_state=state, event=event_type):
+                    self.game.state = state
+                    self.game.handle_event(pygame.event.Event(event_type))
+                    self.assertEqual(self.game.state, state)
+
+    def test_title_return_is_pause_only_and_next_run_is_fresh(self):
+        for state in ("gameover", "clear"):
+            self.game.state = state
+            self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_t))
+            self.assertEqual(self.game.state, state)
+        self.game.state = "playing"
+        self.game.score = 500
+        self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_t))
+        self.assertEqual(self.game.state, "playing")
+        self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p))
+        self.game.draw()
+        self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_t))
+        self.assertEqual(self.game.state, "title")
+        self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+        self.assertEqual(self.game.score, 0)
+        self.assertEqual(self.game.lives, main.INITIAL_LIVES)
+        self.assertFalse(self.game.bullets)
+
+    def test_repeated_pause_key_does_not_toggle_back(self):
+        self.assertEqual(pygame.key.get_repeat(), (0, 0))
+        self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p))
+        self.game.handle_event(
+            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p, repeat=True)
+        )
+        self.assertEqual(self.game.state, "paused")
+
+    def test_restore_and_focus_must_both_occur_before_resume(self):
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWMINIMIZED))
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSGAINED))
+        self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p))
+        self.assertEqual(self.game.state, "paused")
+        self.game.handle_event(pygame.event.Event(pygame.WINDOWRESTORED))
+        self.game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_p))
+        self.assertEqual(self.game.state, "playing")

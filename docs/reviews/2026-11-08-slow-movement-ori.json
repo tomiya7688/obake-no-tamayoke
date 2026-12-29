@@ -1,0 +1,12 @@
+{
+  "reviewer": "Ori",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "client": "Ori OpenCode CLI",
+  "time": "2026-11-08T21:00:48.8119531+09:00",
+  "packet_sha256": "BB535FDDEEA65876EF31D021C708E38BAED0A5A121F05F89036DCC102F8DC6D6",
+  "status": "skipped",
+  "reason": "Another extra review is active; skip rather than queue/retry",
+  "review": "",
+  "max_output_tokens": 2048,
+  "error_line": 46
+}
