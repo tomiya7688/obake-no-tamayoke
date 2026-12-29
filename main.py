@@ -11,6 +11,7 @@ import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from bullet_patterns import generate_pattern
 from collision_timing import first_contact_at_or_after, path_contact_intervals
 from control_bridge import ControlBridge, ControlSnapshot
 from game_actions import ControlRequest, controls_for
@@ -38,14 +39,6 @@ INVULNERABLE_SECONDS = 1.5
 CHARACTERS = ("まる", "かどか")
 DIFFICULTIES = ("easy", "normal", "hard", "lunatic")
 SAVE_PATH = Path.home() / ".obake-no-tamayoke" / "progress.json"
-
-# Temporary tuning values; exact patterns and balance remain undecided in the spec.
-DIFFICULTY = {
-    "easy": (0.95, 1.15),
-    "normal": (1.35, 1.45),
-    "hard": (1.85, 1.75),
-    "lunatic": (2.55, 2.1),
-}
 
 
 @dataclass
@@ -191,6 +184,7 @@ class Game:
         self.pass_seconds = 0.0
         self.hit_flash = 0.0
         self.focus_mode = False
+        self.wave_index = 0
         self.encounter = StageProgress(extra=self.extra_selected)
 
     def start(self) -> None:
@@ -371,33 +365,24 @@ class Game:
                 self.invoke_control(f"{self.state}.title")
 
     def fire_pattern(self) -> None:
-        difficulty = "lunatic" if self.extra_selected else DIFFICULTIES[self.difficulty]
-        multiplier, interval = DIFFICULTY[difficulty]
-        if self.extra_selected:
-            multiplier *= 1.35
-            interval *= 0.78
-        phase_offset = self.elapsed * 0.8
-        pattern = self.phase % 2
-        count = max(3, round((7 + 2 * pattern) * multiplier))
+        difficulty = DIFFICULTIES[self.difficulty]
         origin_x, origin_y = self.boss_position()
-        speed = (155 if pattern == 0 else 185) * multiplier
-        for i in range(count):
-            angle = math.pi / 2 + (i - (count - 1) / 2) * 0.19 + phase_offset
+        specs, interval = generate_pattern(
+            difficulty=difficulty,
+            phase=self.phase,
+            wave_index=self.wave_index,
+            elapsed=self.elapsed,
+            origin_x=origin_x,
+            origin_y=origin_y,
+            target_x=self.player.x,
+            target_y=self.player.y,
+            extra=self.extra_selected,
+        )
+        for spec in specs:
             self.bullets.append(
-                Bullet(
-                    origin_x, origin_y, math.cos(angle) * speed, math.sin(angle) * speed
-                )
+                Bullet(origin_x, origin_y, spec.vx, spec.vy, spec.radius)
             )
-        # A slow aimed shot gives the player a readable lane to react to.
-        if pattern == 1:
-            direction = pygame.Vector2(
-                self.player.x - origin_x, self.player.y - origin_y
-            )
-            if direction.length_squared():
-                direction = direction.normalize() * speed * 0.72
-                self.bullets.append(
-                    Bullet(origin_x, origin_y, direction.x, direction.y, 8)
-                )
+        self.wave_index += 1
         self.spawn_clock = interval
 
     def advance_encounter(self, dt: float) -> bool:
@@ -405,6 +390,7 @@ class Game:
             return False
         self.bullets.clear()
         self.spawn_clock = 0.0
+        self.wave_index = 0
         if self.encounter.complete:
             if self.difficulty == 3 and not self.extra_selected:
                 newly_unlocked = not self.extra_unlocked

@@ -60,7 +60,7 @@ jobs:
           python -m pip install -r requirements.txt ruff==0.14.0
       - name: Check Python formatting (Ruff)
         run: |
-          python -m ruff format --check main.py bootstrap.py character_sprites.py collision_timing.py control_bridge.py game_actions.py stage_progress.py tools/playtest.py tools/verify_character_assets.py tests/
+          python -m ruff format --check main.py bootstrap.py bullet_patterns.py character_sprites.py collision_timing.py control_bridge.py game_actions.py stage_progress.py tools/playtest.py tools/verify_character_assets.py tests/
       - name: Verify character assets and license
         run: python tools/verify_character_assets.py
       - name: Run unit tests
