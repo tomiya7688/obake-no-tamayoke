@@ -74,9 +74,9 @@ class EnvironmentSetupTests(unittest.TestCase):
                 run.assert_not_called()
 
     def test_build_subprocess_uses_project_scratch_and_cache(self):
-        with tempfile.TemporaryDirectory(
-            dir=Path(__file__).resolve().parent
-        ) as directory:
+        scratch = Path(__file__).resolve().parent.parent / "build" / "temp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
             root = Path(directory)
             with (
                 patch.object(bootstrap, "ROOT", root),
@@ -107,9 +107,9 @@ class EnvironmentSetupTests(unittest.TestCase):
             self.assertEqual(process.call_args.kwargs["env"], {"TEMP": "E:/scratch"})
 
     def test_ensurepip_environment_and_fallback(self):
-        with tempfile.TemporaryDirectory(
-            dir=Path(__file__).resolve().parent
-        ) as directory:
+        scratch = Path(__file__).resolve().parent.parent / "build" / "temp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
             root = Path(directory)
             python = root / "interpreter.txt"
             python.touch()
@@ -172,9 +172,9 @@ class EnvironmentSetupTests(unittest.TestCase):
             )
 
     def test_retry_and_requirement_changes(self):
-        with tempfile.TemporaryDirectory(
-            dir=Path(__file__).resolve().parent
-        ) as directory:
+        scratch = Path(__file__).resolve().parent.parent / "build" / "temp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
             root = Path(directory)
             python = root / "interpreter.txt"
             python.touch()
@@ -206,9 +206,9 @@ class EnvironmentSetupTests(unittest.TestCase):
                 install.assert_called_once()
 
     def test_missing_package_repaired_even_with_current_marker(self):
-        with tempfile.TemporaryDirectory(
-            dir=Path(__file__).resolve().parent
-        ) as directory:
+        scratch = Path(__file__).resolve().parent.parent / "build" / "temp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
             root = Path(directory)
             python = root / "interpreter.txt"
             python.touch()

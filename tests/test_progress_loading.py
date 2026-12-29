@@ -8,9 +8,9 @@ import main
 
 class ProgressLoadingTests(unittest.TestCase):
     def test_corrupt_files_are_read_without_modification(self):
-        with tempfile.TemporaryDirectory(
-            dir=Path(__file__).resolve().parent
-        ) as directory:
+        scratch = Path(__file__).resolve().parent.parent / "build" / "temp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as directory:
             path = Path(directory) / "progress.json"
             for data in (b"\xff", b"[" * 2000, b"1" * 5000):
                 with self.subTest(data=data[:10]):

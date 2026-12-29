@@ -15,9 +15,9 @@ from stage_progress import DEPARTURE_SECONDS, PHASE_SECONDS
 
 class ProgressSavingTests(unittest.TestCase):
     def setUp(self):
-        self.directory = tempfile.TemporaryDirectory(
-            dir=Path(__file__).resolve().parent
-        )
+        scratch = Path(__file__).resolve().parent.parent / "build" / "temp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.directory = tempfile.TemporaryDirectory(dir=scratch)
         self.addCleanup(self.directory.cleanup)
         self.path = Path(self.directory.name) / "save" / "progress.json"
         self.path_patch = patch.object(main, "SAVE_PATH", self.path)
