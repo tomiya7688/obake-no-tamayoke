@@ -8,7 +8,7 @@ AIエージェント(Claude/Codex)が安全に作業を繰り返し、結果を�
 |---|---|
 | 検証コマンド | リポジトリ直下で `.venv\Scripts\python.exe -m unittest discover -s tests -v`。初回は `run.bat --dev` で環境を準備する |
 | 整形 | `E:/projects/FORMATTER_OPERATIONS.md` に従う(変更ファイルだけ) |
-| CI | なし |
+| CI | `.github/workflows/ci.yml`（Markdown/JSON検証、Ruff整形確認、公式素材照合、`SDL_VIDEODRIVER=dummy` での unittest） |
 | 危険操作の制限 | グローバルのフック(`~/.claude/hooks/guard.py`)と権限設定に従う。迂回しない |
 | 重い作業 | 学習・重い推論・ビルドは共通キュー(`E:/projects/small_projects/shared-queue`)経由 |
 | 秘密・個人情報 | リポジトリ・ログ・外部送信に含めない |
@@ -54,4 +54,4 @@ graph TD
 
 矢印は利用側から利用先を示す。`bootstrap.py` から `main.py` はPythonのimportではなく子プロセスの起動。自動検査は上図全体の整合性や動的importを保証せず、2つの計算モジュールで `main`、`character_sprites`、`pygame` を静的importしない境界のみを確認する。GUI操作や配布exeの確認は別途必要。
 
-最終確認日: 2026-12-10
+最終確認日: 2026-12-30
