@@ -29,7 +29,7 @@ AIエージェント(Claude/Codex)が安全に作業を繰り返し、結果を�
 |---|---|
 | コードグラフ | あり(.codegraph。探索はCodeGraphを先に使う) |
 | 依存方向 | 下の図を正本とする。進行・衝突の計算は画面側やPygameに依存しない |
-| 検査 | `tests/test_dependency_direction.py` で3つの計算モジュール（`bullet_patterns.py`・`collision_timing.py`・`stage_progress.py`）から画面側・Pygameへの静的importを検出する |
+| 検査 | `tests/test_dependency_direction.py` で5つの計算/読込モジュール（`bullet_patterns.py`・`collision_timing.py`・`safe_path_stage.py`・`stage_loader.py`・`stage_progress.py`）から画面側・Pygameへの静的importを検出する |
 | 知識グラフ・ワークフローグラフ | 具体的な必要(横断検索、状態分岐)が出た時だけ導入する |
 
 ## 4. 現状と次の一手
@@ -46,6 +46,10 @@ graph TD
     bootstrap[bootstrap.py] -->|起動| game[main.py]
     playtest[tools/playtest.py] -->|import| game
     game --> patterns[bullet_patterns.py]
+    game --> safepath[safe_path_stage.py]
+    loader[stage_loader.py] --> safepath
+    editor[tools/stage_editor.py] --> loader
+    gen[tools/generate_stages.py] --> loader
     game --> collision[collision_timing.py]
     game --> stage[stage_progress.py]
     game --> sprites[character_sprites.py]

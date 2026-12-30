@@ -6,7 +6,13 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE_MODULES = ("bullet_patterns.py", "collision_timing.py", "stage_progress.py")
+CORE_MODULES = (
+    "bullet_patterns.py",
+    "collision_timing.py",
+    "safe_path_stage.py",
+    "stage_loader.py",
+    "stage_progress.py",
+)
 FORBIDDEN_IMPORTS = {"main", "character_sprites", "pygame"}
 
 

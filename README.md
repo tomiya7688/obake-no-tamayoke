@@ -54,6 +54,24 @@ Shiftを押している間の移動速度は通常の半分です。自機の赤
 
 開発用の再現条件を揃えた試遊には `.venv\Scripts\python.exe tools\playtest.py --seed 123` を使えます。アイテム抽選の乱数シードを指定し、解放情報は通常とは別の `build/playtest/progress.json` に保存します。操作やフレーム時間は再現されません。リトライでは乱数列が続くため、同じシードの先頭から始めるには再起動してください。
 
+逆算生成ステージ（基準の移動・停止軌道に当たらない弾だけを密に配置したステージ）を試すには `--safe-path` を付けます。
+
+```powershell
+.venv\Scripts\python.exe tools\playtest.py --seed 123 --safe-path
+```
+
+## 開発者用ステージエディタ・ステージ追加ツール（ゲーム本体と別）
+
+各難易度（`easy` / `normal` / `hard` / `lunatic` / `extra`）に15ステージずつ（計75ファイル）を `stages/<difficulty>/stage_01.json` 〜 `stage_15.json` として管理しています。
+
+- GUIエディタ（Tkinter、Pygame不要）: `.venv\Scripts\python.exe tools\stage_editor.py`
+  - キャンバスをクリックして移動点を追加し、「停止を追加」で停止区間を入れ、「弾を逆算生成」で非接触を検証した弾幕をプレビューできます。「stages/ に新規追加」で次の番号のステージJSONを追加保存できます。
+- 開発者CLI:
+  - 全ステージ一覧: `.venv\Scripts\python.exe tools\generate_stages.py list`
+  - 全ステージの非接触検証: `.venv\Scripts\python.exe tools\generate_stages.py verify`
+  - ステージ1件追加: `.venv\Scripts\python.exe tools\generate_stages.py add --difficulty lunatic --title "Custom Rush"`
+  - 全75ステージの再生成: `.venv\Scripts\python.exe tools\generate_stages.py generate-all --count 15`
+
 ## 開発時の整形
 
 進行処理の変更後は `.venv\Scripts\python.exe -m ruff format main.py stage_progress.py tests/test_stage_progress.py`、確認は同じコマンドの`format`直後に`--check`を付けて実行します。関連テストは `.venv\Scripts\python.exe -m unittest discover -s tests -v` です。

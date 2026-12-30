@@ -15,6 +15,7 @@ from bullet_patterns import generate_pattern
 from collision_timing import first_contact_at_or_after, path_contact_intervals
 from control_bridge import ControlBridge, ControlSnapshot
 from game_actions import ControlRequest, controls_for
+from safe_path_stage import SafePathStage, generate_safe_path_stage
 from stage_progress import ENTRY_SECONDS, StageProgress
 
 try:
@@ -130,6 +131,9 @@ class Game:
         self.extra_selected = False
         self.window_focused = True
         self.window_minimized = False
+        self.safe_path_seed: int | None = None
+        self._safe_stage: SafePathStage | None = None
+        self._safe_bullet_index = 0
         self.state = "title"
         self.reset_run()
 
@@ -186,6 +190,30 @@ class Game:
         self.focus_mode = False
         self.wave_index = 0
         self.encounter = StageProgress(extra=self.extra_selected)
+        self._prepare_safe_stage()
+
+    def _prepare_safe_stage(self) -> None:
+        if self.safe_path_seed is None:
+            self._safe_stage = None
+            self._safe_bullet_index = 0
+            return
+        self._safe_stage = generate_safe_path_stage(
+            duration=self.encounter.duration,
+            boss_position_fn=lambda t: (
+                WIDTH / 2 + math.sin(t * 0.65) * 260,
+                165.0,
+            ),
+            seed=self.safe_path_seed + self.phase,
+            start=(WIDTH / 2, HEIGHT - 95),
+            max_speed=PLAYER_SPEED,
+            player_radius=PLAYER_BULLET_RADIUS,
+            fire_start=ENTRY_SECONDS,
+            fire_interval=0.45 if self.extra_selected else 0.55,
+            ring_count=28 if self.extra_selected else 22,
+            aimed_count=14 if self.extra_selected else 10,
+            base_speed=300.0 if self.extra_selected else 255.0,
+        )
+        self._safe_bullet_index = 0
 
     def start(self) -> None:
         self.reset_run()
@@ -365,6 +393,28 @@ class Game:
                 self.invoke_control(f"{self.state}.title")
 
     def fire_pattern(self) -> None:
+        if self._safe_stage is not None:
+            if self._safe_bullet_index >= len(self._safe_stage.bullets):
+                self.spawn_clock = self.encounter.duration
+                return
+            next_t = self._safe_stage.bullets[self._safe_bullet_index].spawn_t
+            while (
+                self._safe_bullet_index < len(self._safe_stage.bullets)
+                and self._safe_stage.bullets[self._safe_bullet_index].spawn_t
+                <= next_t + 1e-9
+            ):
+                spec = self._safe_stage.bullets[self._safe_bullet_index]
+                self.bullets.append(
+                    Bullet(spec.x, spec.y, spec.vx, spec.vy, spec.radius)
+                )
+                self._safe_bullet_index += 1
+            if self._safe_bullet_index < len(self._safe_stage.bullets):
+                upcoming_t = self._safe_stage.bullets[self._safe_bullet_index].spawn_t
+                self.spawn_clock = max(0.01, upcoming_t - next_t)
+            else:
+                self.spawn_clock = self.encounter.duration
+            self.wave_index += 1
+            return
         difficulty = DIFFICULTIES[self.difficulty]
         origin_x, origin_y = self.boss_position()
         specs, interval = generate_pattern(
@@ -391,6 +441,7 @@ class Game:
         self.bullets.clear()
         self.spawn_clock = 0.0
         self.wave_index = 0
+        self._prepare_safe_stage()
         if self.encounter.complete:
             if self.difficulty == 3 and not self.extra_selected:
                 newly_unlocked = not self.extra_unlocked
